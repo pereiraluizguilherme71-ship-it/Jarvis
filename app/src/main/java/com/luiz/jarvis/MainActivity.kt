@@ -194,9 +194,38 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun openApp(pkg: String, message: String): String {
-        val launch = packageManager.getLaunchIntentForPackage(pkg)
-        if (launch != null) { startActivity(launch); return message }
-        return "Não encontrei esse aplicativo instalado."
+        val candidates = if (pkg == "com.whatsapp") listOf("com.whatsapp", "com.whatsapp.w4b") else listOf(pkg)
+        for (candidate in candidates) {
+            val launch = packageManager.getLaunchIntentForPackage(candidate)
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launch)
+                return if (candidate == "com.whatsapp.w4b") "Abrindo o WhatsApp Business." else message
+            }
+        }
+
+        // Fallback: search visible launcher activities by their displayed app name.
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val matches = packageManager.queryIntentActivities(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        val targetName = when (pkg) {
+            "com.whatsapp" -> "whatsapp"
+            "com.zhiliaoapp.musically" -> "tiktok"
+            "com.google.android.youtube" -> "youtube"
+            "com.instagram.android" -> "instagram"
+            "com.roblox.client" -> "roblox"
+            else -> pkg.substringAfterLast('.')
+        }
+        val match = matches.firstOrNull {
+            it.loadLabel(packageManager).toString().lowercase(Locale.ROOT).contains(targetName)
+        }
+        if (match != null) {
+            val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(match.activityInfo.packageName, match.activityInfo.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launch)
+            return message
+        }
+        return "Não consegui localizar o aplicativo. Confira se ele está instalado neste perfil do celular."
     }
 
     private fun speak(text: String) {
