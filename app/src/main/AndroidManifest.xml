@@ -1,24 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Permissões mínimas, cada uma com motivo:
+      RECORD_AUDIO        -> ouvir comandos de voz (pedida ao tocar no microfone)
+      INTERNET            -> chamar APIs de IA, pesquisa web e MCP
+      POST_NOTIFICATIONS  -> lembretes e aviso de tarefa em segundo plano (Android 13+)
+      FOREGROUND_SERVICE + FOREGROUND_SERVICE_DATA_SYNC
+                          -> manter tarefa longa (IA/pesquisa) viva fora da tela,
+                             com notificação visível e botão Parar
+      Sem QUERY_ALL_PACKAGES: usamos <queries> de launcher, que já permite
+      listar/abrir os apps instalados sem permissão invasiva.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <queries>
-        <package android:name="com.whatsapp" />
-        <package android:name="com.whatsapp.w4b" />
-        <package android:name="com.instagram.android" />
-        <package android:name="com.google.android.youtube" />
-        <package android:name="com.zhiliaoapp.musically" />
-        <package android:name="com.roblox.client" />
+        <!-- Todos os apps com ícone no launcher (pra abrir qualquer um pelo nome) -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Navegador, pra pesquisa/abrir sites -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
-    <application android:allowBackup="true" android:label="Jarvis" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Jarvis"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Jarvis"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Serviço de acessibilidade: lê a tela e toca/digita a pedido do dono.
+             Só funciona depois que o Luiz ativa manualmente nas Configurações. -->
+        <service
+            android:name=".accessibility.JarvisAccessibilityService"
+            android:description="@string/accessibility_description"
+            android:exported="true"
+            android:label="Jarvis — controle de tela"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Tarefa longa em segundo plano (IA/pesquisa), notificação com Parar -->
+        <service
+            android:name=".service.TaskService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
     </application>
 </manifest>

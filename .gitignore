@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+
+# Sistema
+.DS_Store
+
+# Chaves e segredos — NUNCA subir
+*.jks
+*.keystore
+keystore.properties
+.env
+*.env
